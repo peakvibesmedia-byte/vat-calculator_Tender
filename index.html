@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор ПДВ для тендерів</title>
+
+<style>
+:root {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --border: #d1d5db;
+    --text: #111827;
+    --muted: #6b7280;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --green: #15803d;
+    --red: #dc2626;
+    --orange: #c2410c;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1700px;
+    margin: auto;
+}
+
+h1 {
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: var(--muted);
+    margin-bottom: 25px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.settings {
+    display: flex;
+    gap: 35px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.setting {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.radio-group {
+    display: flex;
+    gap: 15px;
+}
+
+.radio-group label {
+    font-weight: normal;
+    cursor: pointer;
+}
+
+input, button {
+    font: inherit;
+}
+
+input[type="number"], input[type="text"] {
+    padding: 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    width: 100%;
+}
+
+input[type="number"] {
+    text-align: right;
+}
+
+.vat-input {
+    width: 100px !important;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-blue {
+    background: var(--blue);
+    color: white;
+}
+
+.btn-blue:hover {
+    background: var(--blue-dark);
+}
+
+.btn-gray {
+    background: #e5e7eb;
+}
+
+.btn-green {
+    background: #dcfce7;
+    color: var(--green);
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1300px;
+}
+
+th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 9px;
+}
+
+th {
+    background: #f9fafb;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.number {
+    text-align: right;
+}
+
+.product-name {
+    width: 200px;
+}
+
+.price {
+    width: 130px;
+}
+
+.quantity {
+    width: 90px;
+}
+
+.calculated {
+    white-space: nowrap;
+    text-align: right;
+    font-weight: bold;
+}
+
+.correct {
+    color: var(--green);
+}
+
+.adjusted {
+    color: var(--blue);
+}
+
+.action-btn {
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.lock-btn {
+    color: var(--muted);
+}
+
+.lock-btn.locked {
+    color: var(--orange);
+}
+
+.delete {
+    color: var(--red);
+    font-size: 20px;
+}
+
+/* Візуальний фідбек при автопідгонці (підсвічування) */
+@keyframes highlightAnimation {
+    0% { background-color: #fef08a; }
+    100% { background-color: transparent; }
+}
+
+.highlight-row {
+    animation: highlightAnimation 1.5s ease-out;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.summary-box {
+    padding: 18px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.summary-box.main {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.summary-title {
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.summary-value {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.target-block {
+    display: flex;
+    gap: 15px;
+    align-items: end;
+    flex-wrap: wrap;
+}
+
+.target-block input {
+    width: 220px;
+}
+
+.result {
+    padding: 14px;
+    border-radius: 8px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+}
+
+.good {
+    background: #f0fdf4;
+    border-color: #86efac;
+}
+
+.bad {
+    background: #fef2f2;
+    border-color: #fca5a5;
+}
+
+.small {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 7px;
+    line-height: 1.5;
+}
+
+/* Адаптивність для мобільних пристроїв */
+@media (max-width: 900px) {
+    body {
+        padding: 10px;
+    }
+    .summary {
+        grid-template-columns: 1fr;
+    }
+    .table-wrapper {
+        overflow-x: auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Калькулятор ПДВ для тендерів</h1>
+    <div class="subtitle">Точний підбір цін для розрахунку ПДВ через правило /6</div>
+
+    <!-- НАЛАШТУВАННЯ -->
+    <div class="card">
+        <div class="settings">
+            <div class="setting">
+                <label><strong>Ціна вказана:</strong></label>
+                <div class="radio-group">
+                    <label><input type="radio" name="priceMode" value="without" checked> Без ПДВ</label>
+                    <label><input type="radio" name="priceMode" value="with"> З ПДВ</label>
+                </div>
+            </div>
+
+            <div class="setting">
+                <label><strong>Ставка ПДВ:</strong></label>
+                <input id="vatRate" class="vat-input" type="number" value="20" readonly>
+            </div>
+
+            <div class="setting">
+                <label><strong>Точність цін:</strong></label>
+                <div class="radio-group">
+                    <label><input type="radio" name="roundingMode" value="kopecks" checked> До копійок</label>
+                    <label><input type="radio" name="roundingMode" value="whole"> Без копійок</label>
+                </div>
+            </div>
+        </div>
+        <div class="small">
+            Основна математична перевірка: ПДВ = ціна з ПДВ ÷ 6. Ціна без ПДВ = ціна з ПДВ − ПДВ.
+        </div>
+    </div>
+
+    <!-- ТОВАРИ -->
+    <div class="card">
+        <div class="buttons">
+            <button class="btn-blue" id="btnAddRow">+ Додати товар</button>
+            <button class="btn-gray" id="btnClearAll">Очистити</button>
+            <button class="btn-green" id="btnSave">Зберегти</button>
+            <button class="btn-gray" id="btnLoad">Завантажити</button>
+            <button class="btn-gray" id="btnExportCSV">Експорт CSV</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>Товар</th>
+                        <th class="number">Введена ціна</th>
+                        <th class="number">Коректна ціна<br>без ПДВ</th>
+                        <th class="number">Кількість</th>
+                        <th class="number">Сума<br>без ПДВ</th>
+                        <th class="number">ПДВ<br>/6</th>
+                        <th class="number">Сума<br>з ПДВ</th>
+                        <th>Статус</th>
+                        <th>Дії</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ПІДСУМОК -->
+    <div class="card">
+        <h2>Підсумок</h2>
+        <div class="summary">
+            <div class="summary-box">
+                <div class="summary-title">Загальна сума без ПДВ</div>
+                <div id="totalWithout" class="summary-value">0,00 грн</div>
+            </div>
+            <div class="summary-box">
+                <div class="summary-title">Загальний ПДВ</div>
+                <div id="totalVat" class="summary-value">0,00 грн</div>
+            </div>
+            <div class="summary-box main">
+                <div class="summary-title">Загальна сума з ПДВ</div>
+                <div id="totalWith" class="summary-value">0,00 грн</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПІДГАНЯННЯ ПІД ЗАГАЛЬНУ СУМУ -->
+    <div class="card">
+        <h2>Автоматичне підганяння під загальну суму</h2>
+        <div class="target-block">
+            <div>
+                <label>Цільова сума з ПДВ</label><br>
+                <input id="targetTotal" type="number" step="0.01" placeholder="Наприклад 100000">
+            </div>
+            <button class="btn-blue" id="btnAdjust">Автоматично підігнати ціни</button>
+        </div>
+        <br>
+        <div id="targetResult" class="result">
+            Введи цільову суму та натисни кнопку підгонки. (Замкнені 🔒 рядки не змінюватимуться).
+        </div>
+    </div>
+</div>
+
+<script>
+// --- СТАН ДОДАТКУ ---
+let state = {
+    priceMode: "without",
+    roundingMode: "kopecks",
+    targetTotal: "",
+    products: [
+        { id: 1, name: "", price: "", quantity: 1, isLocked: false },
+        { id: 2, name: "", price: "", quantity: 1, isLocked: false },
+        { id: 3, name: "", price: "", quantity: 1, isLocked: false }
+    ],
+    nextId: 4
+};
+
+let lastCalculatedTotals = { totalWithout: 0, totalVat: 0, totalWith: 0 };
+
+// --- УТИЛІТИ ---
+function parseNumber(value) {
+    if (value === null || value === undefined || value === "") return 0;
+    return parseFloat(String(value).replace(/\s/g, "").replace(",", ".")) || 0;
+}
+
+function formatMoney(value) {
+    const decimals = state.roundingMode === "whole" ? 0 : 2;
+    return new Intl.NumberFormat("uk-UA", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+    }).format(value) + " грн";
+}
+
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, match => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    })[match]);
+}
+
+// --- МАТЕМАТИКА ПДВ ---
+function isValidGrossAmount(grossCents) {
+    return grossCents % 6 === 0;
+}
+
+function getCorrectNetFromGross(grossCents) {
+    return grossCents * 5 / 6;
+}
+
+function getGrossFromNet(netCents) {
+    return netCents * 6 / 5;
+}
+
+function findCorrectPriceFromNet(inputPrice) {
+    if (state.roundingMode === "whole") {
+        const start = Math.round(inputPrice);
+        let bestNet = start;
+        let bestDifference = Infinity;
+        for (let net = Math.max(0, start - 1000); net <= start + 1000; net++) {
+            const grossExact = net * 6 / 5;
+            if (!Number.isInteger(grossExact)) continue;
+            const difference = Math.abs(net - inputPrice);
+            if (difference < bestDifference) {
+                bestNet = net;
+                bestDifference = difference;
+            }
+        }
+        return { netCents: bestNet * 100, grossCents: getGrossFromNet(bestNet * 100) };
+    }
+
+    const inputNetCents = Math.round(inputPrice * 100);
+    const start = Math.round(inputNetCents * 6 / 5);
+    let bestGross = start;
+    let bestDifference = Infinity;
+
+    for (let grossCents = Math.max(0, start - 1000); grossCents <= start + 1000; grossCents++) {
+        if (!isValidGrossAmount(grossCents)) continue;
+        const netCents = getCorrectNetFromGross(grossCents);
+        const difference = Math.abs(netCents - inputNetCents);
+        if (difference < bestDifference) {
+            bestGross = grossCents;
+            bestDifference = difference;
+        }
+    }
+    return { netCents: getCorrectNetFromGross(bestGross), grossCents: bestGross };
+}
+
+function findCorrectPriceFromGross(inputPrice) {
+    const inputGrossCents = state.roundingMode === "whole"
+        ? Math.round(inputPrice) * 100
+        : Math.round(inputPrice * 100);
+
+    let bestGross = inputGrossCents;
+    let bestDifference = Infinity;
+
+    for (let grossCents = Math.max(0, inputGrossCents - 1000); grossCents <= inputGrossCents + 1000; grossCents++) {
+        if (!isValidGrossAmount(grossCents)) continue;
+        if (state.roundingMode === "whole" && grossCents % 100 !== 0) continue;
+        const difference = Math.abs(grossCents - inputGrossCents);
+        if (difference < bestDifference) {
+            bestGross = grossCents;
+            bestDifference = difference;
+        }
+    }
+    return { grossCents: bestGross, netCents: getCorrectNetFromGross(bestGross) };
+}
+
+function calculateCorrectPrice(inputPrice) {
+    if (state.priceMode === "without") {
+        return findCorrectPriceFromNet(inputPrice);
+    }
+    return findCorrectPriceFromGross(inputPrice);
+}
+
+// --- РЕНДЕРИНГ ---
+function render() {
+    const tbody = document.getElementById("productsTableBody");
+    tbody.innerHTML = "";
+
+    let totalWithout = 0;
+    let totalVat = 0;
+    let totalWith = 0;
+
+    state.products.forEach((product, index) => {
+        const inputPrice = parseNumber(product.price);
+        const quantity = parseNumber(product.quantity);
+
+        let net = 0, gross = 0, vat = 0, sumWithout = 0, sumVat = 0, sumWith = 0;
+        let statusText = "—";
+        let statusClass = "";
+
+        if (inputPrice > 0 && quantity > 0) {
+            const result = calculateCorrectPrice(inputPrice);
+            net = result.netCents / 100;
+            gross = result.grossCents / 100;
+            vat = result.grossCents / 6 / 100;
+
+            sumWithout = net * quantity;
+            sumVat = vat * quantity;
+            sumWith = gross * quantity;
+
+            totalWithout += sumWithout;
+            totalVat += sumVat;
+            totalWith += sumWith;
+
+            const inputCents = Math.round(inputPrice * 100);
+            const correctedCents = state.priceMode === "without" ? result.netCents : result.grossCents;
+
+            if (inputCents === correctedCents) {
+                statusText = "✓ Без змін";
+                statusClass = "correct";
+            } else {
+                statusText = "↗ Скориговано";
+                statusClass = "adjusted";
+            }
+        }
+
+        const tr = document.createElement("tr");
+        tr.dataset.id = product.id;
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td><input type="text" class="product-name" data-field="name" value="${escapeHtml(product.name)}" placeholder="Назва товару"></td>
+            <td><input type="number" class="price" data-field="price" value="${product.price}" step="0.01" min="0"></td>
+            <td class="calculated adjusted">${formatMoney(net)}</td>
+            <td><input type="number" class="quantity" data-field="quantity" value="${product.quantity}" step="1" min="0"></td>
+            <td class="calculated sum-without">${formatMoney(sumWithout)}</td>
+            <td class="calculated vat">${formatMoney(sumVat)}</td>
+            <td class="calculated sum-with">${formatMoney(sumWith)}</td>
+            <td class="status ${statusClass}">${statusText}</td>
+            <td>
+                <button class="action-btn lock-btn ${product.isLocked ? 'locked' : ''}" data-action="toggleLock" title="${product.isLocked ? 'Розблокувати ціну' : 'Заблокувати ціну'}">${product.isLocked ? '🔒' : '🔓'}</button>
+                <button class="action-btn delete" data-action="delete" title="Видалити рядок">×</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    lastCalculatedTotals = { totalWithout, totalVat, totalWith };
+
+    document.getElementById("totalWithout").textContent = formatMoney(totalWithout);
+    document.getElementById("totalVat").textContent = formatMoney(totalVat);
+    document.getElementById("totalWith").textContent = formatMoney(totalWith);
+}
+
+// --- ДЕЛЕГУВАННЯ ПОДІЙ ---
+document.getElementById("productsTableBody").addEventListener("input", (e) => {
+    const target = e.target;
+    const tr = target.closest("tr");
+    if (!tr) return;
+    const id = parseInt(tr.dataset.id);
+    const field = target.dataset.field;
+
+    if (field) {
+        const product = state.products.find(p => p.id === id);
+        if (product) {
+            product[field] = target.value;
+            updateCalculationsOnly();
+        }
+    }
+});
+
+document.getElementById("productsTableBody").addEventListener("click", (e) => {
+    const target = e.target.closest("button");
+    if (!target) return;
+    const tr = target.closest("tr");
+    if (!tr) return;
+    const id = parseInt(tr.dataset.id);
+    const action = target.dataset.action;
+
+    if (action === "delete") {
+        state.products = state.products.filter(p => p.id !== id);
+        render();
+    } else if (action === "toggleLock") {
+        const product = state.products.find(p => p.id === id);
+        if (product) {
+            product.isLocked = !product.isLocked;
+            render();
+        }
+    }
+});
+
+// Слухачі налаштувань
+document.querySelectorAll('input[name="priceMode"]').forEach(radio => {
+    radio.addEventListener("change", (e) => {
+        state.priceMode = e.target.value;
+        render();
+    });
+});
+
+document.querySelectorAll('input[name="roundingMode"]').forEach(radio => {
+    radio.addEventListener("change", (e) => {
+        state.roundingMode = e.target.value;
+        render();
+    });
+});
+
+document.getElementById("targetTotal").addEventListener("input", (e) => {
+    state.targetTotal = e.target.value;
+});
+
+function updateCalculationsOnly() {
+    let totalWithout = 0;
+    let totalVat = 0;
+    let totalWith = 0;
+
+    document.querySelectorAll("#productsTableBody tr").forEach(tr => {
+        const id = parseInt(tr.dataset.id);
+        const product = state.products.find(p => p.id === id);
+        if (!product) return;
+
+        const inputPrice = parseNumber(product.price);
+        const quantity = parseNumber(product.quantity);
+
+        const netTd = tr.querySelector(".adjusted");
+        const sumWithoutTd = tr.querySelector(".sum-without");
+        const vatTd = tr.querySelector(".vat");
+        const sumWithTd = tr.querySelector(".sum-with");
+        const statusTd = tr.querySelector(".status");
+
+        if (inputPrice <= 0 || quantity <= 0) {
+            netTd.textContent = formatMoney(0);
+            sumWithoutTd.textContent = formatMoney(0);
+            vatTd.textContent = formatMoney(0);
+            sumWithTd.textContent = formatMoney(0);
+            statusTd.textContent = "—";
+            statusTd.className = "status";
+            return;
+        }
+
+        const result = calculateCorrectPrice(inputPrice);
+        const net = result.netCents / 100;
+        const gross = result.grossCents / 100;
+        const vat = result.grossCents / 6 / 100;
+
+        const sumWithout = net * quantity;
+        const sumVat = vat * quantity;
+        const sumWith = gross * quantity;
+
+        totalWithout += sumWithout;
+        totalVat += sumVat;
+        totalWith += sumWith;
+
+        netTd.textContent = formatMoney(net);
+        sumWithoutTd.textContent = formatMoney(sumWithout);
+        vatTd.textContent = formatMoney(sumVat);
+        sumWithTd.textContent = formatMoney(sumWith);
+
+        const inputCents = Math.round(inputPrice * 100);
+        const correctedCents = state.priceMode === "without" ? result.netCents : result.grossCents;
+
+        if (inputCents === correctedCents) {
+            statusTd.textContent = "✓ Без змін";
+            statusTd.className = "status correct";
+        } else {
+            statusTd.textContent = "↗ Скориговано";
+            statusTd.className = "status adjusted";
+        }
+    });
+
+    lastCalculatedTotals = { totalWithout, totalVat, totalWith };
+    document.getElementById("totalWithout").textContent = formatMoney(totalWithout);
+    document.getElementById("totalVat").textContent = formatMoney(totalVat);
+    document.getElementById("totalWith").textContent = formatMoney(totalWith);
+}
+
+// Кнопки управління
+document.getElementById("btnAddRow").addEventListener("click", () => {
+    state.products.push({ id: state.nextId++, name: "", price: "", quantity: 1, isLocked: false });
+    render();
+});
+
+document.getElementById("btnClearAll").addEventListener("click", () => {
+    if (!confirm("Очистити всі товари?")) return;
+    state.products = [
+        { id: state.nextId++, name: "", price: "", quantity: 1, isLocked: false },
+        { id: state.nextId++, name: "", price: "", quantity: 1, isLocked: false },
+        { id: state.nextId++, name: "", price: "", quantity: 1, isLocked: false }
+    ];
+    render();
+});
+
+document.getElementById("btnSave").addEventListener("click", () => {
+    localStorage.setItem("vatCalculatorState", JSON.stringify(state));
+    alert("Розрахунок збережено.");
+});
+
+document.getElementById("btnLoad").addEventListener("click", () => {
+    const saved = localStorage.getItem("vatCalculatorState");
+    if (!saved) {
+        alert("Збережених даних немає.");
+        return;
+    }
+    state = JSON.parse(saved);
+    
+    document.querySelector(`input[name="priceMode"][value="${state.priceMode}"]`).checked = true;
+    document.querySelector(`input[name="roundingMode"][value="${state.roundingMode}"]`).checked = true;
+    document.getElementById("targetTotal").value = state.targetTotal;
+
+    render();
+    alert("Дані завантажено.");
+});
+
+// Експорт CSV з виправленням кирилиці через BOM (\uFEFF)
+document.getElementById("btnExportCSV").addEventListener("click", () => {
+    let csv = "\uFEFF№;Товар;Введена ціна;Коректна ціна без ПДВ;Кількість;Сума без ПДВ;ПДВ;Сума з ПДВ\n";
+    
+    document.querySelectorAll("#productsTableBody tr").forEach((row, index) => {
+        const id = parseInt(row.dataset.id);
+        const product = state.products.find(p => p.id === id);
+        if (!product) return;
+
+        const name = product.name;
+        const price = product.price;
+        const corrected = row.querySelector(".adjusted").textContent;
+        const quantity = product.quantity;
+        const without = row.querySelector(".sum-without").textContent;
+        const vat = row.querySelector(".vat").textContent;
+        const withVat = row.querySelector(".sum-with").textContent;
+
+        csv += `${index + 1};"${name}";${price};${corrected};${quantity};${without};${vat};${withVat}\n`;
+    });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "rozrahunok-pdv.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+});
+
+// Автопідгонка під цільову суму (з урахуванням замків 🔒 та візуального фідбеку)
+document.getElementById("btnAdjust").addEventListener("click", () => {
+    const target = parseNumber(state.targetTotal);
+    if (target <= 0) {
+        alert("Введи коректну цільову суму.");
+        return;
+    }
+    if (state.products.length === 0) return;
+
+    updateCalculationsOnly();
+    const targetCents = Math.round(target * 100);
+    let currentCents = Math.round(lastCalculatedTotals.totalWith * 100);
+    let difference = targetCents - currentCents;
+    const grossStep = state.roundingMode === "whole" ? 600 : 6;
+
+    let sortableRows = Array.from(document.querySelectorAll("#productsTableBody tr"));
+    sortableRows.sort((a, b) => {
+        const prodA = state.products.find(p => p.id === parseInt(a.dataset.id));
+        const prodB = state.products.find(p => p.id === parseInt(b.dataset.id));
+        return parseNumber(prodA.quantity) - parseNumber(prodB.quantity);
+    });
+
+    let bestState = null;
+    let bestDifference = Math.abs(difference);
+
+    sortableRows.forEach(row => {
+        const id = parseInt(row.dataset.id);
+        const product = state.products.find(p => p.id === id);
+        if (product.isLocked) return; // Пропускаємо заблоковані товари
+
+        const quantity = parseNumber(product.quantity);
+        if (quantity <= 0) return;
+
+        const originalPrice = parseNumber(product.price);
+        const currentResult = calculateCorrectPrice(originalPrice);
+        const currentGrossCents = currentResult.grossCents;
+
+        for (let offset = -10000; offset <= 10000; offset++) {
+            const candidateGross = currentGrossCents + offset * grossStep;
+            if (candidateGross <= 0 || candidateGross % 6 !== 0) continue;
+
+            const candidateTotal = candidateGross * quantity;
+            const newTotal = currentCents - currentGrossCents * quantity + candidateTotal;
+            const newDifference = Math.abs(targetCents - newTotal);
+
+            if (newDifference < bestDifference) {
+                bestDifference = newDifference;
+                bestState = { product: product, row: row, grossCents: candidateGross };
+            }
+        }
+    });
+
+    if (bestState) {
+        const newGross = bestState.grossCents;
+        const newNet = getCorrectNetFromGross(newGross);
+        const newPrice = state.priceMode === "with" ? newGross / 100 : newNet / 100;
+        bestState.product.price = newPrice.toFixed(state.roundingMode === "whole" ? 0 : 2);
+        
+        render();
+
+        // Візуальний фідбек: додаємо клас підсвічування до зміненого рядка
+        const updatedRow = document.querySelector(`tr[data-id="${bestState.product.id}"]`);
+        if (updatedRow) {
+            updatedRow.classList.add("highlight-row");
+        }
+    } else {
+        render();
+    }
+
+    const finalTotal = lastCalculatedTotals.totalWith;
+    const finalDifference = finalTotal - target;
+    const resultDiv = document.getElementById("targetResult");
+
+    if (Math.abs(finalDifference) < 0.01) {
+        resultDiv.className = "result good";
+        resultDiv.innerHTML = `<strong>✓ Цільову суму досягнуто</strong><br>Отримано: ${formatMoney(finalTotal)}`;
+    } else {
+        resultDiv.className = "result bad";
+        resultDiv.innerHTML = `<strong>Найближча можлива сума</strong><br>Отримано: ${formatMoney(finalTotal)}<br>Відхилення: ${formatMoney(Math.abs(finalDifference))}`;
+    }
+});
+
+// Початковий рендер
+render();
+</script>
+
+</body>
+</html>
